@@ -2951,7 +2951,23 @@ void survive_data_cb_locked(uint64_t time_received_us, SurviveUSBInterface *si) 
 	case USB_IF_TRACKER1_IMU: {
 		int i;
 		// printf( "%d -> ", size );
-		for (i = 0; i < 3 && readdata < enddata; i++) {
+
+		// A report carries the last three samples, but the device overwrites the slots round-robin, so they are not
+		// in order. Visit them oldest first. Otherwise a newer sample in an earlier slot makes the ones behind it
+		// look stale, and a sample whose own report never arrived is discarded even though this report repeats it.
+		enum { IMU_SLOT_LEN = 17, IMU_SLOT_CODE = 16 };
+		uint8_t *slots[3];
+		int slot_cnt = 0;
+		for (; slot_cnt < 3 && readdata < enddata; readdata += IMU_SLOT_LEN) {
+			int at = slot_cnt++;
+			int8_t age = (int8_t)(readdata[IMU_SLOT_CODE] - obj->oldcode);
+			for (; at > 0 && (int8_t)(slots[at - 1][IMU_SLOT_CODE] - obj->oldcode) > age; at--)
+				slots[at] = slots[at - 1];
+			slots[at] = readdata;
+		}
+
+		for (i = 0; i < slot_cnt; i++) {
+			readdata = slots[i];
 			struct unaligned_16_t *acceldata = (struct unaligned_16_t *)readdata;
 			readdata += 12;
 			uint32_t timecode = POP4;
