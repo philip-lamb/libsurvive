@@ -9,6 +9,13 @@ IF(NOT WIN32)
     LIST(APPEND SURVIVE_TESTS watchman)
     set(watchman_ADDITIONAL_LIBS driver_vive)
 endif()
+
+if(SURVIVE_USB_IOKIT)
+    # The transport isn't exported from the driver plugin, so the test compiles its own copy.
+    LIST(APPEND SURVIVE_TESTS usb_iokit)
+    set(usb_iokit_ADDITIONAL_SRCS ../driver_vive.iokit.c)
+    set(usb_iokit_ADDITIONAL_LIBS "-framework IOKit" "-framework CoreFoundation")
+endif()
 SET(SURVIVE_TESTS_EXE)
 foreach(test ${SURVIVE_TESTS})
     list(APPEND SURVIVE_TESTS_EXE test-${test})

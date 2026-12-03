@@ -286,7 +286,8 @@ static usb_info_t *get_usb_info_from_file(const char *fname) {
 	return rtn;
 }
 
-#ifdef HIDAPI
+#if defined(HIDAPI) || defined(SURVIVE_USB_IOKIT)
+// Only live capture needs the bus / address of attached devices, and usbmon capture is Linux only.
 static usb_info_t *get_usb_info_from_os() { return 0; }
 #else
 static usb_info_t *get_usb_info_from_os() {
@@ -821,12 +822,24 @@ static int gzip_cookie_seek(void *cookie, off64_t *pos, int whence) {
 
 cookie_io_functions_t gzip_cookie = {
 	.close = gzip_cookie_close, .write = gzip_cookie_write, .read = gzip_cookie_read, .seek = gzip_cookie_seek};
+#elif defined(HAVE_FUNOPEN)
+// BSD / macOS spelling of the same thing
+static int gzip_fun_read(void *cookie, char *buf, int nbytes) { return gzread((gzFile)cookie, buf, nbytes); }
+
+static int gzip_fun_write(void *cookie, const char *buf, int size) { return gzwrite((gzFile)cookie, buf, size); }
+
+static fpos_t gzip_fun_seek(void *cookie, fpos_t pos, int whence) { return gzseek((gzFile)cookie, pos, whence); }
+
+static int gzip_fun_close(void *cookie) { return gzclose((gzFile)cookie); }
 #endif
 
 static FILE *open_playback(const char *fn, const char *mode) {
 #if defined(HAVE_FOPENCOOKIE)
 	gzFile z = gzopen(fn, mode);
 	return fopencookie(z, mode, gzip_cookie);
+#elif defined(HAVE_FUNOPEN)
+	gzFile z = gzopen(fn, mode);
+	return funopen(z, gzip_fun_read, gzip_fun_write, gzip_fun_seek, gzip_fun_close);
 #else
 	return fopen(fn, mode);
 #endif
@@ -860,7 +873,7 @@ static int DriverRegUSBMon_(SurviveContext *ctx, int driver_id) {
 		FILE *pF = open_playback(usbmon_playback, "r");
 		sp->pcap = pcap_fopen_offline(pF, sp->errbuf);
 
-#if !defined(HAVE_FOPENCOOKIE)
+#if !defined(HAVE_FOPENCOOKIE) && !defined(HAVE_FUNOPEN)
 		if (strcmp(".gz", usbmon_playback + strlen(usbmon_playback) - 3) == 0) {
 			SV_WARN("Trying to open a compressed file without FOPENCOOKIE support in the usbmon driver.");
 		}

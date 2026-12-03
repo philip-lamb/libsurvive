@@ -734,7 +734,15 @@ const char *survive_config_file_path(struct SurviveContext *ctx, char *path) {
 
 #ifdef _WIN32
 		_mkdir(path);
-#elif __linux__
+#elif defined(__linux__) || defined(__APPLE__)
+#ifdef __APPLE__
+		// Unlike on a linux desktop, nothing guarantees ~/.config itself exists yet
+		if (!getenv("XDG_CONFIG_HOME") && getenv("HOME")) {
+			char parent[FILENAME_MAX];
+			snprintf(parent, sizeof(parent), "%s/.config", getenv("HOME"));
+			mkdir(parent, 0755);
+		}
+#endif
 		mkdir(path, 0755);
 #endif
 		snprintf(path + idx, FILENAME_MAX - idx, "/%s", configpath);
@@ -748,7 +756,7 @@ const char *survive_config_file_path(struct SurviveContext *ctx, char *path) {
 			pathname[i] = 0;
 #ifdef _WIN32
 			_mkdir(path);
-#elif __linux__
+#elif defined(__linux__) || defined(__APPLE__)
 			mkdir(pathname, 0755);
 #endif
 		}

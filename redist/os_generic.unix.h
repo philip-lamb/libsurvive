@@ -144,6 +144,55 @@ OSG_INLINE void OGDeleteMutex(og_mutex_t om) {
 	free(om);
 }
 
+#ifdef __APPLE__
+// macOS has no unnamed POSIX semaphores: sem_init fails with ENOSYS and sem_wait then returns immediately, which would
+// leave every lock built on these a no-op. Build the semaphore out of a mutex and a condition variable instead.
+typedef struct {
+	pthread_mutex_t mutex;
+	pthread_cond_t cond;
+	int count;
+} og_apple_sema_t;
+
+OSG_INLINE og_sema_t OGCreateSema() {
+	og_apple_sema_t *sem = (og_apple_sema_t *)malloc(sizeof(og_apple_sema_t));
+	pthread_mutex_init(&sem->mutex, 0);
+	pthread_cond_init(&sem->cond, 0);
+	sem->count = 0;
+	return (og_sema_t)sem;
+}
+
+OSG_INLINE int OGGetSema(og_sema_t os) {
+	og_apple_sema_t *sem = (og_apple_sema_t *)os;
+	pthread_mutex_lock(&sem->mutex);
+	int valp = sem->count;
+	pthread_mutex_unlock(&sem->mutex);
+	return valp;
+}
+
+OSG_INLINE void OGLockSema(og_sema_t os) {
+	og_apple_sema_t *sem = (og_apple_sema_t *)os;
+	pthread_mutex_lock(&sem->mutex);
+	while (sem->count == 0)
+		pthread_cond_wait(&sem->cond, &sem->mutex);
+	sem->count--;
+	pthread_mutex_unlock(&sem->mutex);
+}
+
+OSG_INLINE void OGUnlockSema(og_sema_t os) {
+	og_apple_sema_t *sem = (og_apple_sema_t *)os;
+	pthread_mutex_lock(&sem->mutex);
+	sem->count++;
+	pthread_cond_signal(&sem->cond);
+	pthread_mutex_unlock(&sem->mutex);
+}
+
+OSG_INLINE void OGDeleteSema(og_sema_t os) {
+	og_apple_sema_t *sem = (og_apple_sema_t *)os;
+	pthread_cond_destroy(&sem->cond);
+	pthread_mutex_destroy(&sem->mutex);
+	free(os);
+}
+#else
 OSG_INLINE og_sema_t OGCreateSema() {
 	sem_t *sem = (sem_t *)malloc(sizeof(sem_t));
 	sem_init(sem, 0, 0);
@@ -164,6 +213,7 @@ OSG_INLINE void OGDeleteSema(og_sema_t os) {
 	sem_destroy((sem_t *)os);
 	free(os);
 }
+#endif
 
 OSG_INLINE void OGSignalCond(og_cv_t cv) {
 	_OGHandlePosixError("OGSignalCond", pthread_cond_signal((pthread_cond_t *)cv));

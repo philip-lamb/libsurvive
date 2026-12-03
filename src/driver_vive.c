@@ -218,7 +218,7 @@ static uint8_t vive_magic_power_off[] = {
 static uint8_t vive_magic_raw_mode_1[] = {VIVE_REPORT_CHANGE_MODE, 0x01, 0x00, 0x00, 0x00};
 static uint8_t vive_request_version_info[] = {VIVE_REPORT_VERSION};
 
-#ifdef __linux__
+#if defined(__linux__) || defined(__APPLE__)
 static uint8_t vive_magic_rf_raw_mode_0[] = {
 #else
 // Windows needs 64 size for the wireless dongle
@@ -228,7 +228,7 @@ static uint8_t vive_magic_rf_raw_mode_0[64] = {
 static uint8_t vive_magic_rf_raw_mode_1[] = {
 	VIVE_REPORT_COMMAND, VIVE_COMMAND_CHANGE_PROTOCOL, 0x6, 0x01, 0x01, 0x00, 0x02, 0x00, 0x00};
 
-#ifdef __linux__
+#if defined(__linux__) || defined(__APPLE__)
 static uint8_t vive_magic_protocol_switch[] = {
 #else
 // Windows needs 64 size for the wireless dongle
@@ -237,7 +237,7 @@ static uint8_t vive_magic_protocol_switch[64] = {
 	VIVE_REPORT_COMMAND, VIVE_COMMAND_CHANGE_PROTOCOL, 0x3, 0x00, 0x01, 0x00};
 static uint8_t vive_request_pairing[] = {VIVE_REPORT_COMMAND, VIVE_COMMAND_PAIR, 0x03, 0x01, 0x10, 0x27};
 
-#ifdef __linux__
+#if defined(__linux__) || defined(__APPLE__)
 static uint8_t vive_magic_protocol_super_magic[] = {
 #else
 // Windows needs 64 size for the wireless dongle

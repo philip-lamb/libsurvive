@@ -22,6 +22,7 @@ Table of Contents
    * [Quick start](#quick-start)
       * [Debian](#debian)
       * [Windows](#windows)
+      * [macOS](#macos)
    * [Current Status](#current-status)
    * [Roadmap](#roadmap)
    * [Getting Started](#getting-started)
@@ -82,6 +83,41 @@ solution in visual studio and run build all.
 
 Probably the easiest way to get started with libsurvive on windows is to check out the [release binaries](https://github.com/cntools/libsurvive/releases).
 
+## macOS
+
+Apple Silicon only. You need the Xcode command line tools (`xcode-select --install`) and `cmake` (for instance
+`brew install cmake`); everything else is either part of macOS or fetched by the build.
+
+```
+git clone https://github.com/cntools/libsurvive.git
+cd libsurvive
+make
+```
+
+Plug in a headset / tracker / controller / etc and run:
+```
+./bin/survive-cli
+```
+
+There is nothing to install and nothing needs `sudo`. macOS attaches its own HID driver to the tracking interfaces of
+these devices and will not hand them to libusb unless it runs as root, so on macOS the vive driver reaches the devices
+through that HID driver instead (IOKit's `IOHIDDevice`); [driver_vive.iokit.h](src/driver_vive.iokit.h) has the details.
+Everything above the USB layer is shared with linux.
+
+- This backend is new. It has tracked a Vive Pro headset and two wireless controllers (through their Watchman dongles)
+under second generation base stations. Other hardware (Index, the original Vive, anything plugged in by its own USB
+cable other than the headset) is untested, as are buttons, haptics and plugging devices in while running -- reports,
+good or bad, are welcome.
+- If a device isn't picked up or doesn't finish configuring, run with `--libusb-log-level 4 --v 100`. The log level
+option applies to this backend too: `3` adds the feature report requests a device refuses, `4` adds how each USB
+interface was matched up.
+- `src/test_cases/test-usb_iokit` checks the USB layer on its own, without the rest of libsurvive; the comment on
+`UsbIOKit.Probe` in [usb_iokit.c](src/test_cases/usb_iokit.c) explains how to point it at one device.
+- Intel Macs are not supported, and the build refuses to configure for anything but `arm64`.
+- `cmake -DUSE_IOKIT_USB=OFF` builds against libusb (`brew install libusb`) as on linux. That needs root to get at
+the devices, and is there mostly for comparison.
+- [Raw USB recording](#raw-usb-recording) needs linux, but recordings made there play back on macOS.
+
 # Current Status
 
 The tracking and device enumeration work fairly well at this point; but there isn't an extremely large testing base and 
@@ -110,7 +146,7 @@ sudo cp ./useful_files/81-vive.rules to /etc/udev/rules.d/
 sudo udevadm control --reload-rules && udevadm trigger
 ```
 
-This allows one to use those devices without having root. No such steps are necessary in windows. 
+This allows one to use those devices without having root. No such steps are necessary in windows or macOS.
 
 After that, when you run `survive-cli` or `survive-websocketd` it should recognize any plugged in vive devices and start
 calibrating and tracking those devices. 
@@ -353,7 +389,7 @@ To playback that file, run:
 
 Occasionally, when dealing with new hardware or certain types of bugs that cause an issue in the USB layer, it is necessary to have a raw capture of the USB data seen / sent. The USBMON driver lets you do this.
 
-Currently this driver is only available on linux and you must have libpcap installed -- `sudo apt install libpcap-dev`. You also need the `usbmon` kernel module installed; but many linux flavors come with that built in. 
+Currently capturing is only available on linux and you must have libpcap installed -- `sudo apt install libpcap-dev`. You also need the `usbmon` kernel module installed; but many linux flavors come with that built in. Captures can be played back on macOS as well, which ships libpcap.
 
 To start usbmon and prepare it for use for all users, run:
 

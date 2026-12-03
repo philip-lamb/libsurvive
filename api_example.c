@@ -5,7 +5,7 @@
 
 static volatile int keepRunning = 1;
 
-#ifdef __linux__
+#if defined(__linux__) || defined(__APPLE__)
 
 #include <assert.h>
 #include <signal.h>
@@ -24,7 +24,7 @@ static void log_fn(SurviveSimpleContext *actx, SurviveLogLevel logLevel, const c
 }
 
 int main(int argc, char **argv) {
-#ifdef __linux__
+#if defined(__linux__) || defined(__APPLE__)
 	signal(SIGINT, intHandler);
 	signal(SIGTERM, intHandler);
 	signal(SIGKILL, intHandler);

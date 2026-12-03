@@ -357,7 +357,7 @@ void *KBThread(void *user) {
 }
 
 int main(int argc, char **argv) {
-#ifdef __linux__
+#if defined(__linux__) || defined(__APPLE__)
 	signal(SIGINT, intHandler);
 	signal(SIGTERM, intHandler);
 	signal(SIGKILL, intHandler);

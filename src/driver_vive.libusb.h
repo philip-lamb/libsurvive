@@ -92,7 +92,11 @@ static int survive_usb_subsystem_init(SurviveViveData *sv) {
 
 	const struct libusb_version *v = libusb_get_version();
 	SurviveContext *ctx = sv->ctx;
+#ifdef SURVIVE_USB_IOKIT
+	SV_VERBOSE(10, "USB through IOKit HID (%s, log level %d)", v->describe, log_level);
+#else
 	SV_VERBOSE(10, "libusb version %d.%d.%d.%d (log level %d)", v->major, v->minor, v->micro, v->nano, log_level);
+#endif
 	return rtn;
 }
 
@@ -151,7 +155,7 @@ static int survive_get_ids(survive_usb_device_t d, uint16_t *idVendor, uint16_t 
 static const char *survive_usb_error_name(int ret) { return libusb_error_name(ret); }
 
 static int survive_open_usb_device(SurviveViveData *sv, survive_usb_device_t d, struct SurviveUSBInfo *usbInfo) {
-	struct libusb_config_descriptor *conf;
+	struct libusb_config_descriptor *conf = 0;
 	int ret = libusb_get_config_descriptor(d, 0, &conf);
 	if (ret)
 		goto cleanup_and_rtn;

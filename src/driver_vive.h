@@ -8,7 +8,10 @@
 #include <hidapi.h>
 #define HID_NONBLOCKING
 #else
-#ifdef SURVIVE_LIBUSB_NO_DIR
+#ifdef SURVIVE_USB_IOKIT
+// macOS: the libusb API subset the driver uses, implemented over IOKit HID
+#include "driver_vive.iokit.h"
+#elif defined(SURVIVE_LIBUSB_NO_DIR)
 #include <libusb.h>
 #elif defined(SURVIVE_LIBUSB_UNVER_DIR)
 #include <libusb/libusb.h>

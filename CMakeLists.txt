@@ -1,10 +1,21 @@
 cmake_minimum_required(VERSION 3.12)
 
+# macOS is supported on Apple Silicon only. This has to be decided before project() probes the compiler, and it also
+# keeps an x86_64 cmake running under Rosetta from quietly producing Intel binaries.
+if(CMAKE_HOST_APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
+  set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "macOS builds target Apple Silicon only")
+endif()
+
 project(libsurvive
 	LANGUAGES C CXX
 	VERSION 0.3)
 include(CheckIncludeFile)
 include (CheckSymbolExists)
+
+if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES STREQUAL "arm64")
+  message(FATAL_ERROR "libsurvive supports macOS on Apple Silicon only; CMAKE_OSX_ARCHITECTURES is "
+    "'${CMAKE_OSX_ARCHITECTURES}' but must be 'arm64'.")
+endif()
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -33,6 +44,9 @@ IF(WIN32)
     SET(IS_WINDOWS ON)
 ENDIF()
 VERBOSE_OPTION(USE_HIDAPI "Use HIDAPI instead of libusb" ${IS_WINDOWS})
+if(APPLE)
+  VERBOSE_OPTION(USE_IOKIT_USB "Reach USB devices through IOKit HID. Turning this off uses libusb, which needs root on macOS" ON)
+endif()
 VERBOSE_OPTION(USE_ASAN "Use address sanitizer" OFF)
 VERBOSE_OPTION(USE_MSAN "Use memory sanitizer" OFF)
 VERBOSE_OPTION(ENABLE_TESTS "Enable build / execution of tests" OFF)
